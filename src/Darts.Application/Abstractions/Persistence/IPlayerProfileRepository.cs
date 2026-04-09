@@ -13,4 +13,6 @@ public interface IPlayerProfileRepository
     Task<IReadOnlyList<PlayerProfileListItem>> GetSelectablePlayerProfilesAsync(CancellationToken cancellationToken);
 
     Task DeletePlayerProfileAsync(Guid playerId, CancellationToken cancellationToken);
+
+    Task DeleteAllPlayerProfilesAsync(CancellationToken cancellationToken);
 }

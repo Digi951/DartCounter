@@ -122,6 +122,12 @@ public sealed class PhaseOneMvpService
         return _completedMatchHistoryRepository.DeleteMatchAsync(matchId, cancellationToken);
     }
 
+    public async Task ResetAllDataAsync(CancellationToken cancellationToken = default)
+    {
+        await _completedMatchHistoryRepository.DeleteAllMatchesAsync(cancellationToken);
+        await _playerProfileService.DeleteAllPlayerProfilesAsync(cancellationToken);
+    }
+
     public async Task<CompletedMatchDetail?> GetLatestCompletedMatchAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<CompletedMatchSummary> completedMatches =

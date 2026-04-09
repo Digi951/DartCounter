@@ -9,4 +9,6 @@ public interface ICompletedMatchHistoryRepository
     Task<CompletedMatchDetail?> GetCompletedMatchAsync(Guid matchId, CancellationToken cancellationToken);
 
     Task DeleteMatchAsync(Guid matchId, CancellationToken cancellationToken);
+
+    Task DeleteAllMatchesAsync(CancellationToken cancellationToken);
 }

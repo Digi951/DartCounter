@@ -37,4 +37,9 @@ public sealed class PlayerProfileService
     {
         return _playerProfileRepository.DeletePlayerProfileAsync(playerId, cancellationToken);
     }
+
+    public Task DeleteAllPlayerProfilesAsync(CancellationToken cancellationToken = default)
+    {
+        return _playerProfileRepository.DeleteAllPlayerProfilesAsync(cancellationToken);
+    }
 }

@@ -55,6 +55,12 @@ internal sealed class InMemoryPlayerProfileRepository : IPlayerProfileRepository
         PlayerProfiles.RemoveAll(p => p.PlayerId == playerId);
         return Task.CompletedTask;
     }
+
+    public Task DeleteAllPlayerProfilesAsync(CancellationToken cancellationToken)
+    {
+        PlayerProfiles.Clear();
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class InMemoryMatchRepository : IMatchRepository

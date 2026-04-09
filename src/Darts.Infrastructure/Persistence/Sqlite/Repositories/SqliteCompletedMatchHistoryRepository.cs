@@ -224,4 +224,13 @@ public sealed class SqliteCompletedMatchHistoryRepository : ICompletedMatchHisto
         await connection.ExecuteAsync(
             new CommandDefinition(sql, new { MatchId = matchId.ToString("D") }, cancellationToken: cancellationToken));
     }
+
+    public async Task DeleteAllMatchesAsync(CancellationToken cancellationToken)
+    {
+        const string sql = "DELETE FROM matches;";
+
+        await using SqliteConnection connection = await _connectionFactory.OpenConnectionAsync(cancellationToken);
+
+        await connection.ExecuteAsync(new CommandDefinition(sql, cancellationToken: cancellationToken));
+    }
 }
