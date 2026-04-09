@@ -105,6 +105,17 @@ public sealed class SqlitePlayerProfileRepository : IPlayerProfileRepository
         return playerProfiles;
     }
 
+    public async Task DeletePlayerProfileAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        const string sql = "DELETE FROM player_profiles WHERE player_id = @PlayerId;";
+
+        await using Microsoft.Data.Sqlite.SqliteConnection connection =
+            await _connectionFactory.OpenConnectionAsync(cancellationToken);
+
+        await connection.ExecuteAsync(
+            new CommandDefinition(sql, new { PlayerId = playerId.ToString("D") }, cancellationToken: cancellationToken));
+    }
+
     private static PlayerProfileListItem MapPlayerProfile(PlayerProfileRow row)
     {
         return new PlayerProfileListItem(

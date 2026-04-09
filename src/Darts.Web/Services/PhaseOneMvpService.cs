@@ -43,6 +43,11 @@ public sealed class PhaseOneMvpService
         return await _playerProfileService.CreatePlayerProfileAsync(request, cancellationToken);
     }
 
+    public Task DeletePlayerAsync(Guid playerId, CancellationToken cancellationToken = default)
+    {
+        return _playerProfileService.DeletePlayerProfileAsync(playerId, cancellationToken);
+    }
+
     public async Task<bool> GetDefaultDoubleOutAsync(CancellationToken cancellationToken = default)
     {
         AppSettings settings = await _appSettingsService.GetAppSettingsAsync(cancellationToken);
@@ -110,6 +115,11 @@ public sealed class PhaseOneMvpService
     public async Task<CompletedMatchDetail?> GetCompletedMatchDetailAsync(Guid matchId, CancellationToken cancellationToken = default)
     {
         return await _completedMatchHistoryRepository.GetCompletedMatchAsync(matchId, cancellationToken);
+    }
+
+    public Task DeleteMatchAsync(Guid matchId, CancellationToken cancellationToken = default)
+    {
+        return _completedMatchHistoryRepository.DeleteMatchAsync(matchId, cancellationToken);
     }
 
     public async Task<CompletedMatchDetail?> GetLatestCompletedMatchAsync(CancellationToken cancellationToken = default)

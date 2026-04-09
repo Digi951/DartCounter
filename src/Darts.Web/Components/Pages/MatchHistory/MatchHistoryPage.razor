@@ -48,6 +48,9 @@
                             {
                                 <span class="muted-text">No winner</span>
                             }
+                            <button class="btn-icon-danger" title="Delete match"
+                                    @onclick="() => DeleteMatchAsync(match.MatchId)"
+                                    @onclick:stopPropagation>✕</button>
                         </div>
                     </li>
 
@@ -91,6 +94,25 @@
     {
         try
         {
+            _matches = await MvpService.GetCompletedMatchesAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private async Task DeleteMatchAsync(Guid matchId)
+    {
+        try
+        {
+            _error = null;
+            await MvpService.DeleteMatchAsync(matchId);
+            if (_selectedMatchId == matchId)
+            {
+                _selectedMatchId = null;
+                _selectedDetail = null;
+            }
             _matches = await MvpService.GetCompletedMatchesAsync();
         }
         catch (Exception exception)

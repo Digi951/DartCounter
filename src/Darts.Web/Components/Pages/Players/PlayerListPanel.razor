@@ -20,7 +20,8 @@
                         <strong>@player.DisplayName</strong>
                         <div class="muted-text">Created @player.CreatedUtc.ToLocalTime().ToString("g")</div>
                     </div>
-                    <span class="tag">Ready</span>
+                    <button class="btn-icon-danger" title="Delete player"
+                            @onclick="() => OnDelete.InvokeAsync(player.PlayerId)">✕</button>
                 </li>
             }
         </ul>
@@ -30,4 +31,7 @@
 @code {
     [Parameter]
     public IReadOnlyList<PlayerProfileListItem> Players { get; set; } = Array.Empty<PlayerProfileListItem>();
+
+    [Parameter]
+    public EventCallback<Guid> OnDelete { get; set; }
 }

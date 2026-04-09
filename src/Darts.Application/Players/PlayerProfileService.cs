@@ -32,4 +32,9 @@ public sealed class PlayerProfileService
     {
         return _playerProfileRepository.GetSelectablePlayerProfilesAsync(cancellationToken);
     }
+
+    public Task DeletePlayerProfileAsync(Guid playerId, CancellationToken cancellationToken = default)
+    {
+        return _playerProfileRepository.DeletePlayerProfileAsync(playerId, cancellationToken);
+    }
 }

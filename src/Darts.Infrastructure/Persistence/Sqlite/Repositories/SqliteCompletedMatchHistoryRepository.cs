@@ -214,4 +214,14 @@ public sealed class SqliteCompletedMatchHistoryRepository : ICompletedMatchHisto
             players,
             turns);
     }
+
+    public async Task DeleteMatchAsync(Guid matchId, CancellationToken cancellationToken)
+    {
+        const string sql = "DELETE FROM matches WHERE match_id = @MatchId;";
+
+        await using SqliteConnection connection = await _connectionFactory.OpenConnectionAsync(cancellationToken);
+
+        await connection.ExecuteAsync(
+            new CommandDefinition(sql, new { MatchId = matchId.ToString("D") }, cancellationToken: cancellationToken));
+    }
 }

@@ -27,7 +27,7 @@
             <PlayerCreateForm ErrorMessage="@_formError" OnCreate="CreatePlayerAsync" />
         </div>
 
-        <PlayerListPanel Players="@_players" />
+        <PlayerListPanel Players="@_players" OnDelete="DeletePlayerAsync" />
     </div>
 </div>
 
@@ -46,6 +46,20 @@
         try
         {
             _pageError = null;
+            _players = await MvpService.GetPlayersAsync();
+        }
+        catch (Exception exception)
+        {
+            _pageError = exception.Message;
+        }
+    }
+
+    private async Task DeletePlayerAsync(Guid playerId)
+    {
+        try
+        {
+            _pageError = null;
+            await MvpService.DeletePlayerAsync(playerId);
             _players = await MvpService.GetPlayersAsync();
         }
         catch (Exception exception)

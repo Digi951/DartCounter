@@ -10,11 +10,11 @@ public static class ThrowDisplayFormatter
         return target.Area switch
         {
             BoardArea.Miss => "Miss",
-            BoardArea.OuterBull => "Outer Bull",
+            BoardArea.OuterBull => "25",
             BoardArea.Bull => "Bull",
-            BoardArea.Single => $"Single {target.SegmentNumber}",
-            BoardArea.Double => $"Double {target.SegmentNumber}",
-            BoardArea.Triple => $"Triple {target.SegmentNumber}",
+            BoardArea.Single => $"{target.SegmentNumber}",
+            BoardArea.Double => $"D{target.SegmentNumber}",
+            BoardArea.Triple => $"T{target.SegmentNumber}",
             _ => "Unknown"
         };
     }
@@ -24,11 +24,11 @@ public static class ThrowDisplayFormatter
         return throwDto.Area switch
         {
             BoardArea.Miss => "Miss",
-            BoardArea.OuterBull => "Outer Bull",
+            BoardArea.OuterBull => "25",
             BoardArea.Bull => "Bull",
-            BoardArea.Single => $"Single {throwDto.SegmentNumber}",
-            BoardArea.Double => $"Double {throwDto.SegmentNumber}",
-            BoardArea.Triple => $"Triple {throwDto.SegmentNumber}",
+            BoardArea.Single => $"{throwDto.SegmentNumber}",
+            BoardArea.Double => $"D{throwDto.SegmentNumber}",
+            BoardArea.Triple => $"T{throwDto.SegmentNumber}",
             _ => "Unknown"
         };
     }
