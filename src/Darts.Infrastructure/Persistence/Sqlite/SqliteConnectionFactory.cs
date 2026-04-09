@@ -13,7 +13,7 @@ public sealed class SqliteConnectionFactory
 
     public async Task<SqliteConnection> OpenConnectionAsync(CancellationToken cancellationToken = default)
     {
-        SqliteConnection connection = new SqliteConnection(_databaseOptions.ConnectionString);
+        SqliteConnection connection = new(_databaseOptions.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         return connection;
     }

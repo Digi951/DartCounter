@@ -17,7 +17,7 @@ public sealed class PlayerProfileService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        PlayerProfileListItem playerProfile = new PlayerProfileListItem(
+        PlayerProfileListItem playerProfile = new(
             Guid.NewGuid(),
             request.DisplayName,
             DateTime.UtcNow,

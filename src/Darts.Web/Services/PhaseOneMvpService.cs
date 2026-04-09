@@ -39,7 +39,7 @@ public sealed class PhaseOneMvpService
 
     public async Task<PlayerProfileListItem> CreatePlayerAsync(string displayName, CancellationToken cancellationToken = default)
     {
-        CreatePlayerProfileRequest request = new CreatePlayerProfileRequest(displayName);
+        CreatePlayerProfileRequest request = new(displayName);
         return await _playerProfileService.CreatePlayerProfileAsync(request, cancellationToken);
     }
 
