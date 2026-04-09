@@ -1,0 +1,77 @@
+@page "/players"
+@rendermode InteractiveServer
+@using Darts.Application.Players
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Player Management</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Phase 1 MVP</p>
+            <h1>Player Management</h1>
+            <p class="page-lead">Create reusable player profiles for match setup.</p>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_pageError))
+    {
+        <div class="message-panel error">@_pageError</div>
+    }
+
+    <div class="two-column-layout">
+        <div class="surface-card">
+            <div class="section-heading">
+                <h2>Create Player</h2>
+            </div>
+            <PlayerCreateForm ErrorMessage="@_formError" OnCreate="CreatePlayerAsync" />
+        </div>
+
+        <PlayerListPanel Players="@_players" />
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<PlayerProfileListItem> _players = Array.Empty<PlayerProfileListItem>();
+    private string? _formError;
+    private string? _pageError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPlayersAsync();
+    }
+
+    private async Task LoadPlayersAsync()
+    {
+        try
+        {
+            _pageError = null;
+            _players = await MvpService.GetPlayersAsync();
+        }
+        catch (Exception exception)
+        {
+            _pageError = exception.Message;
+        }
+    }
+
+    private async Task CreatePlayerAsync(string displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            _formError = "A player name is required.";
+            return;
+        }
+
+        try
+        {
+            _formError = null;
+            _pageError = null;
+            await MvpService.CreatePlayerAsync(displayName);
+            _players = await MvpService.GetPlayersAsync();
+        }
+        catch (Exception exception)
+        {
+            _formError = exception.Message;
+        }
+    }
+}

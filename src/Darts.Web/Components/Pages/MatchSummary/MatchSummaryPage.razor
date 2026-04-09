@@ -1,0 +1,219 @@
+@page "/match-summary"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Darts.Application.Matches
+@using Darts.Domain.Matches
+@using Darts.Domain.Rules
+@using Darts.Domain.Throws
+@using Darts.Web.Services
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Match Summary</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Results</p>
+            <h1>Match Summary</h1>
+            <p class="page-lead">Latest completed match.</p>
+        </div>
+    </header>
+
+    @if (_summary is null)
+    {
+        <div class="surface-card">
+            <h2>No Completed Match Yet</h2>
+            <p class="empty-state">Finish a match to see the summary here.</p>
+        </div>
+    }
+    else
+    {
+        <section class="hero-card">
+            <div>
+                <p class="eyebrow">Winner</p>
+                <h2>@GetWinnerName(_summary)</h2>
+                <p class="muted-text">@_summary.StartingScore · @DescribeOutRule(_summary.OutRule)</p>
+            </div>
+            <div class="score-pill">
+                <span class="score-value">@_summary.Turns.Count</span>
+                <span class="score-label">turns</span>
+            </div>
+        </section>
+
+        <div class="surface-card">
+            <div class="section-heading">
+                <h2>Player Statistics</h2>
+            </div>
+
+            <div class="stats-table-wrapper">
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>3-dart avg</th>
+                            <th>Best turn</th>
+                            <th>T20s</th>
+                            <th>Checkout %</th>
+                            <th>Darts</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (CompletedMatchPlayer player in _summary.Players)
+                        {
+                            PlayerSummaryStats stats = ComputeStats(player, _summary);
+                            <tr class="@(player.PlayerId == _summary.WinnerPlayerId ? "stats-row-winner" : string.Empty)">
+                                <td>
+                                    <strong>@player.DisplayName</strong>
+                                    @if (player.PlayerId == _summary.WinnerPlayerId)
+                                    {
+                                        <span class="tag" style="margin-left:0.5rem">Winner</span>
+                                    }
+                                </td>
+                                <td>@stats.ThreeDartAverage.ToString("0.0", CultureInfo.InvariantCulture)</td>
+                                <td>@stats.BestTurnScore</td>
+                                <td>@stats.Triple20Count</td>
+                                <td>@FormatCheckout(stats)</td>
+                                <td>@stats.DartsThrown</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="two-column-layout">
+            <div class="surface-card">
+                <div class="section-heading">
+                    <h2>Final Scores</h2>
+                </div>
+
+                <div class="scoreboard-list">
+                    @foreach (CompletedMatchPlayer player in _summary.Players)
+                    {
+                        <div class="scoreboard-item @(player.PlayerId == _summary.WinnerPlayerId ? "is-current" : string.Empty)">
+                            <div>
+                                <strong>@player.DisplayName</strong>
+                                <div class="muted-text">Player @player.Order</div>
+                            </div>
+                            <div class="scoreboard-score">@player.FinalRemainingScore</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="surface-card">
+                <div class="section-heading">
+                    <h2>Turn History</h2>
+                </div>
+
+                <div class="summary-turns">
+                    @foreach (CompletedMatchTurn turn in _summary.Turns)
+                    {
+                        <div class="summary-turn-item @(turn.OutcomeType == TurnOutcomeType.Bust ? "turn-bust" : string.Empty)">
+                            <div>
+                                <strong>Turn @turn.Number</strong>
+                                <div class="muted-text">Player @turn.PlayerOrder</div>
+                            </div>
+                            <div class="history-values">
+                                <div class="muted-text">@DescribeTurnOutcome(turn)</div>
+                                <strong>@turn.AppliedScore</strong>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private CompletedMatchDetail? _summary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _summary = await MvpService.GetLatestCompletedMatchAsync();
+    }
+
+    private static string GetWinnerName(CompletedMatchDetail match)
+    {
+        foreach (CompletedMatchPlayer player in match.Players)
+        {
+            if (player.PlayerId == match.WinnerPlayerId)
+            {
+                return player.DisplayName;
+            }
+        }
+
+        return "No winner";
+    }
+
+    private static string DescribeOutRule(OutRule rule) => rule switch
+    {
+        OutRule.DoubleOut => "Double Out",
+        OutRule.StraightOut => "Straight Out",
+        _ => rule.ToString()
+    };
+
+    private static string DescribeTurnOutcome(CompletedMatchTurn turn) => turn.OutcomeType switch
+    {
+        TurnOutcomeType.Won => "Winner!",
+        TurnOutcomeType.Bust => turn.BustReason switch
+        {
+            BustReason.BelowZero => "Bust — below zero",
+            BustReason.LeftScoreOne => "Bust — 1 remaining",
+            BustReason.ZeroWithoutRequiredDouble => "Bust — no double",
+            _ => "Bust"
+        },
+        _ => $"Remaining: {turn.EndingScore}"
+    };
+
+    private static string FormatCheckout(PlayerSummaryStats stats) =>
+        stats.CheckoutOpportunities == 0
+            ? "—"
+            : $"{stats.CheckoutPercentage:0}% ({stats.CheckoutSuccesses}/{stats.CheckoutOpportunities})";
+
+    private static PlayerSummaryStats ComputeStats(CompletedMatchPlayer player, CompletedMatchDetail match)
+    {
+        int checkoutThreshold = match.OutRule == OutRule.StraightOut ? 60 : 170;
+        int dartsThrown = 0;
+        int appliedScore = 0;
+        int triple20Count = 0;
+        int bestTurnScore = 0;
+        int checkoutOpportunities = 0;
+        int checkoutSuccesses = 0;
+
+        foreach (CompletedMatchTurn turn in match.Turns)
+        {
+            if (turn.PlayerOrder != player.Order) continue;
+
+            dartsThrown += turn.Throws.Count;
+            appliedScore += turn.AppliedScore;
+
+            foreach (ThrowDto t in turn.Throws)
+            {
+                if (t.Area == BoardArea.Triple && t.SegmentNumber == 20) triple20Count++;
+            }
+
+            if (turn.AppliedScore > bestTurnScore) bestTurnScore = turn.AppliedScore;
+            if (turn.StartingScore <= checkoutThreshold) checkoutOpportunities++;
+            if (turn.OutcomeType == TurnOutcomeType.Won) checkoutSuccesses++;
+        }
+
+        double avg = dartsThrown == 0 ? 0.0 : (double)appliedScore / dartsThrown * 3.0;
+
+        return new PlayerSummaryStats(dartsThrown, avg, bestTurnScore, triple20Count, checkoutOpportunities, checkoutSuccesses);
+    }
+
+    private sealed record PlayerSummaryStats(
+        int DartsThrown,
+        double ThreeDartAverage,
+        int BestTurnScore,
+        int Triple20Count,
+        int CheckoutOpportunities,
+        int CheckoutSuccesses)
+    {
+        public double CheckoutPercentage => CheckoutOpportunities == 0
+            ? 0.0
+            : (double)CheckoutSuccesses / CheckoutOpportunities * 100.0;
+    }
+}

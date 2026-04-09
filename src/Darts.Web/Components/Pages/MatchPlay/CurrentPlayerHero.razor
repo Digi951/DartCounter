@@ -1,0 +1,70 @@
+@using System.Globalization
+@using Darts.Application.Matches
+@using Darts.Web.Services
+
+<section class="hero-card current-player-hero">
+    <div class="hero-copy">
+        <p class="eyebrow">Current Player</p>
+        <h2>@Player.DisplayName</h2>
+        <p class="muted-text">Player @Player.Order is at the oche.</p>
+
+        <div class="hero-stat-grid">
+            <div class="hero-stat-card">
+                <span class="hero-stat-label">3-dart avg</span>
+                <strong class="hero-stat-value">@FormatAverage(Statistics.ThreeDartAverage)</strong>
+            </div>
+
+            <div class="hero-stat-card">
+                <span class="hero-stat-label">Best turn</span>
+                <strong class="hero-stat-value">@Statistics.BestTurnScore</strong>
+            </div>
+
+            <div class="hero-stat-card">
+                <span class="hero-stat-label">Darts thrown</span>
+                <strong class="hero-stat-value">@Statistics.DartsThrown</strong>
+            </div>
+
+            <div class="hero-stat-card">
+                <span class="hero-stat-label">Checkout %</span>
+                <strong class="hero-stat-value">@FormatCheckout(Statistics)</strong>
+            </div>
+        </div>
+
+        @if (Checkout is not null)
+        {
+            <div class="checkout-hint">
+                <span class="checkout-label">Checkout</span>
+                <div class="checkout-darts">
+                    @foreach (string dart in Checkout.Darts)
+                    {
+                        <span class="checkout-dart">@dart</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="score-pill">
+        <span class="score-value">@Player.RemainingScore</span>
+        <span class="score-label">remaining</span>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public MatchPlayerStateDto Player { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public PlayerMatchStatistics Statistics { get; set; } = default!;
+
+    [Parameter]
+    public CheckoutSuggestionCalculator.CheckoutSuggestion? Checkout { get; set; }
+
+    private static string FormatAverage(double average) =>
+        average.ToString("0.0", CultureInfo.InvariantCulture);
+
+    private static string FormatCheckout(PlayerMatchStatistics stats) =>
+        stats.CheckoutOpportunities == 0
+            ? "—"
+            : $"{stats.CheckoutPercentage:0}% ({stats.CheckoutSuccesses}/{stats.CheckoutOpportunities})";
+}

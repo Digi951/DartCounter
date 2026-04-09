@@ -1,0 +1,33 @@
+@using Darts.Application.Players
+
+<div class="surface-card">
+    <div class="section-heading">
+        <h2>Player Profiles</h2>
+        <span>@Players.Count player(s)</span>
+    </div>
+
+    @if (Players.Count == 0)
+    {
+        <p class="empty-state">No players yet. Create one or more reusable profiles to start a match.</p>
+    }
+    else
+    {
+        <ul class="player-list">
+            @foreach (PlayerProfileListItem player in Players)
+            {
+                <li class="player-list-item">
+                    <div>
+                        <strong>@player.DisplayName</strong>
+                        <div class="muted-text">Created @player.CreatedUtc.ToLocalTime().ToString("g")</div>
+                    </div>
+                    <span class="tag">Ready</span>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<PlayerProfileListItem> Players { get; set; } = Array.Empty<PlayerProfileListItem>();
+}

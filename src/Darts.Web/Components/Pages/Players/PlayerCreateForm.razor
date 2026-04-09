@@ -1,0 +1,34 @@
+<EditForm Model="_model" OnSubmit="HandleSubmitAsync">
+    <div class="player-form">
+        <input class="player-input"
+               placeholder="Enter player name"
+               @bind="_model.DisplayName" />
+        <button class="action-button primary" type="submit">Add Player</button>
+    </div>
+</EditForm>
+
+@if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <p class="form-error">@ErrorMessage</p>
+}
+
+@code {
+    private readonly PlayerCreateModel _model = new PlayerCreateModel();
+
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnCreate { get; set; }
+
+    private async Task HandleSubmitAsync()
+    {
+        await OnCreate.InvokeAsync(_model.DisplayName ?? string.Empty);
+        _model.DisplayName = string.Empty;
+    }
+
+    private sealed class PlayerCreateModel
+    {
+        public string? DisplayName { get; set; }
+    }
+}

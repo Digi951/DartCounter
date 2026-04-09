@@ -1,0 +1,40 @@
+@using Darts.Application.Matches
+@using Darts.Web.Services
+
+<div class="surface-card">
+    <div class="section-heading">
+        <h2>Current Turn</h2>
+        <span>@Throws.Count / 3 darts</span>
+    </div>
+
+    <div class="throw-chip-row">
+        @for (int index = 0; index < 3; index++)
+        {
+            if (index < Throws.Count)
+            {
+                ThrowDto dartThrow = Throws[index];
+                <div class="throw-chip filled">
+                    <span>@ThrowDisplayFormatter.Format(dartThrow)</span>
+                    <strong>@dartThrow.Score</strong>
+                </div>
+            }
+            else
+            {
+                <div class="throw-chip empty">Waiting</div>
+            }
+        }
+    </div>
+
+    <div class="turn-total">
+        <span>Turn total</span>
+        <strong>@TotalScore</strong>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<ThrowDto> Throws { get; set; } = Array.Empty<ThrowDto>();
+
+    [Parameter]
+    public int TotalScore { get; set; }
+}

@@ -1,0 +1,96 @@
+@page "/settings"
+@rendermode InteractiveServer
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Settings</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Preferences</p>
+            <h1>Settings</h1>
+            <p class="page-lead">Configure your default match options.</p>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="message-panel error">@_error</div>
+    }
+
+    @if (_saved)
+    {
+        <div class="message-panel success">Settings saved.</div>
+    }
+
+    <div class="surface-card">
+        <div class="section-heading">
+            <h2>Match Defaults</h2>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Default starting score</label>
+            <div class="radio-group">
+                @foreach (int score in _availableStartingScores)
+                {
+                    <label class="radio-item">
+                        <input type="radio"
+                               name="startingScore"
+                               value="@score"
+                               checked="@(_selectedStartingScore == score)"
+                               @onchange="() => _selectedStartingScore = score" />
+                        <span>@score</span>
+                    </label>
+                }
+            </div>
+        </div>
+
+        <label class="toggle-row">
+            <input type="checkbox" @bind="_useDoubleOut" />
+            <span>Use Double Out by default</span>
+        </label>
+
+        <div style="margin-top: 1.25rem;">
+            <button class="action-button primary inline-button" @onclick="SaveAsync">
+                Save Settings
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly int[] _availableStartingScores = [301, 501, 701];
+
+    private int _selectedStartingScore = 501;
+    private bool _useDoubleOut;
+    private bool _saved;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _selectedStartingScore = await MvpService.GetDefaultStartingScoreAsync();
+            _useDoubleOut = await MvpService.GetDefaultDoubleOutAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            _error = null;
+            _saved = false;
+            await MvpService.SaveDefaultSettingsAsync(_selectedStartingScore, _useDoubleOut);
+            _saved = true;
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+}

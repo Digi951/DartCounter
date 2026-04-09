@@ -1,0 +1,45 @@
+<div class="surface-card">
+    <div class="section-heading">
+        <h2>Turn Actions</h2>
+    </div>
+
+    <div class="action-stack">
+        <button class="action-button secondary"
+                @onclick="OnRemoveLastThrow"
+                disabled="@(!CanRemoveLastThrow)">
+            Remove Last Throw
+        </button>
+
+        <button class="action-button primary"
+                @onclick="OnCommitTurn"
+                disabled="@(!CanCommitTurn)">
+            Commit Turn
+        </button>
+
+        <button class="action-button secondary"
+                @onclick="OnUndoLastTurn"
+                disabled="@(!CanUndoLastTurn)">
+            Undo Last Committed Turn
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public bool CanRemoveLastThrow { get; set; }
+
+    [Parameter]
+    public bool CanCommitTurn { get; set; }
+
+    [Parameter]
+    public bool CanUndoLastTurn { get; set; }
+
+    [Parameter]
+    public EventCallback OnRemoveLastThrow { get; set; }
+
+    [Parameter]
+    public EventCallback OnCommitTurn { get; set; }
+
+    [Parameter]
+    public EventCallback OnUndoLastTurn { get; set; }
+}

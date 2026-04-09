@@ -1,0 +1,144 @@
+@page "/history"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Darts.Application.Matches
+@using Darts.Domain.Rules
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Match History</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Records</p>
+            <h1>Match History</h1>
+            <p class="page-lead">All completed matches.</p>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="message-panel error">@_error</div>
+    }
+
+    @if (_matches.Count == 0 && _error is null)
+    {
+        <div class="surface-card">
+            <p class="empty-state">No completed matches yet. <a href="/match-setup">Start a match</a> to see history here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="surface-card">
+            <ul class="player-list">
+                @foreach (CompletedMatchSummary match in _matches)
+                {
+                    <li class="player-list-item history-match-item @(_selectedMatchId == match.MatchId ? "is-selected" : string.Empty)"
+                        @onclick="() => ToggleDetail(match.MatchId)">
+                        <div>
+                            <strong>@match.StartingScore — @DescribeOutRule(match.OutRule)</strong>
+                            <div class="muted-text">@FormatDate(match.StartedUtc) · @match.PlayerCount player(s)</div>
+                        </div>
+                        <div class="history-match-right">
+                            @if (match.WinnerDisplayName is not null)
+                            {
+                                <span class="tag">@match.WinnerDisplayName</span>
+                            }
+                            else
+                            {
+                                <span class="muted-text">No winner</span>
+                            }
+                        </div>
+                    </li>
+
+                    @if (_selectedMatchId == match.MatchId && _selectedDetail is not null)
+                    {
+                        <li class="match-detail-panel">
+                            <div class="match-detail-players">
+                                @foreach (CompletedMatchPlayer player in _selectedDetail.Players)
+                                {
+                                    <div class="match-detail-player @(player.PlayerId == _selectedDetail.WinnerPlayerId ? "is-winner" : string.Empty)">
+                                        <strong>@player.DisplayName</strong>
+                                        @if (player.PlayerId == _selectedDetail.WinnerPlayerId)
+                                        {
+                                            <span class="tag">Winner</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="muted-text">
+                                @_selectedDetail.Turns.Count turn(s) played
+                                @if (_selectedDetail.FinishedUtc.HasValue)
+                                {
+                                    <span> · @FormatDuration(_selectedDetail.StartedUtc, _selectedDetail.FinishedUtc.Value)</span>
+                                }
+                            </div>
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<CompletedMatchSummary> _matches = Array.Empty<CompletedMatchSummary>();
+    private Guid? _selectedMatchId;
+    private CompletedMatchDetail? _selectedDetail;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _matches = await MvpService.GetCompletedMatchesAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private async Task ToggleDetail(Guid matchId)
+    {
+        if (_selectedMatchId == matchId)
+        {
+            _selectedMatchId = null;
+            _selectedDetail = null;
+            return;
+        }
+
+        _selectedMatchId = matchId;
+        _selectedDetail = null;
+
+        try
+        {
+            _selectedDetail = await MvpService.GetCompletedMatchDetailAsync(matchId);
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private static string DescribeOutRule(OutRule rule) => rule switch
+    {
+        OutRule.DoubleOut => "Double Out",
+        OutRule.StraightOut => "Straight Out",
+        OutRule.MasterOut => "Master Out",
+        _ => rule.ToString()
+    };
+
+    private static string FormatDate(DateTime utc)
+    {
+        return utc.ToLocalTime().ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatDuration(DateTime start, DateTime end)
+    {
+        TimeSpan duration = end - start;
+        return duration.TotalMinutes < 1
+            ? "< 1 min"
+            : $"{(int)duration.TotalMinutes} min";
+    }
+}

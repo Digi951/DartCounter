@@ -1,0 +1,40 @@
+﻿@page "/"
+@rendermode InteractiveServer
+<PageTitle>Darts MVP</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Desktop-First MVP</p>
+            <h1>Darts Score App</h1>
+            <p class="page-lead">This first Blazor MVP wires player management, match setup, active scoring, and a simple match summary onto the existing Domain and Application layers.</p>
+        </div>
+    </header>
+
+    <div class="dashboard-grid">
+        <a class="dashboard-card" href="/players">
+            <h2>Player Management</h2>
+            <p>Create reusable player profiles for the session.</p>
+        </a>
+
+        <a class="dashboard-card" href="/match-setup">
+            <h2>Match Setup</h2>
+            <p>Select 1 to 4 players and start a 501 match with optional Double Out.</p>
+        </a>
+
+        <a class="dashboard-card" href="/match">
+            <h2>Active Match</h2>
+            <p>Use the SVG dartboard as the main throw input surface.</p>
+        </a>
+
+        <a class="dashboard-card" href="/match-summary">
+            <h2>Match Summary</h2>
+            <p>Review the winner, final scores, and committed turns from the last finished match.</p>
+        </a>
+
+        <a class="dashboard-card" href="/info">
+            <h2>Info</h2>
+            <p>Read the current MVP scope, persistence notes, and development context.</p>
+        </a>
+    </div>
+</div>

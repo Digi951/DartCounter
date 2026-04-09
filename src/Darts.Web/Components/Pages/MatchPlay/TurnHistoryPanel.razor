@@ -1,0 +1,52 @@
+@using Darts.Application.Matches
+@using Darts.Domain.Matches
+
+<div class="surface-card">
+    <div class="section-heading">
+        <h2>Turn History</h2>
+        <span>@Turns.Count turn(s)</span>
+    </div>
+
+    @if (Turns.Count == 0)
+    {
+        <p class="empty-state">No committed turns yet.</p>
+    }
+    else
+    {
+        <div class="history-list">
+            @foreach (CommittedTurnDto turn in Turns.Reverse())
+            {
+                <div class="history-item">
+                    <div>
+                        <strong>Turn @turn.Number</strong>
+                        <div class="muted-text">Player @turn.PlayerOrder</div>
+                    </div>
+                    <div class="history-values">
+                        <span>@DescribeOutcome(turn)</span>
+                        <strong>@turn.AppliedScore</strong>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<CommittedTurnDto> Turns { get; set; } = Array.Empty<CommittedTurnDto>();
+
+    private static string DescribeOutcome(CommittedTurnDto turn) => turn.OutcomeType switch
+    {
+        TurnOutcomeType.Bust => DescribeBust(turn.BustReason),
+        TurnOutcomeType.Won => "Winner!",
+        _ => $"Remaining: {turn.EndingScore}"
+    };
+
+    private static string DescribeBust(BustReason reason) => reason switch
+    {
+        BustReason.BelowZero => "Bust — below zero",
+        BustReason.LeftScoreOne => "Bust — 1 remaining",
+        BustReason.ZeroWithoutRequiredDouble => "Bust — no double",
+        _ => "Bust"
+    };
+}

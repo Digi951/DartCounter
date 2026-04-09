@@ -1,0 +1,188 @@
+@page "/match"
+@rendermode InteractiveServer
+@using Darts.Application.Matches
+@using Darts.Domain.Matches
+@using Darts.Domain.Throws
+@inject NavigationManager NavigationManager
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Active Match</PageTitle>
+
+<div class="page-shell compact-match-page">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Phase 1 MVP</p>
+            <h1>Active Match</h1>
+            <p class="page-lead">The dartboard is the main input surface. Match rules stay in the Application and Domain layers.</p>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="message-panel error">@_error</div>
+    }
+
+    @if (_match is null)
+    {
+        <div class="surface-card">
+            <h2>No Active Match</h2>
+            <p class="empty-state">Start a match in Match Setup before using the scoring screen.</p>
+            <a class="action-button primary inline-button" href="/match-setup">Open Match Setup</a>
+        </div>
+    }
+    else
+    {
+        @if (_lastBust is not null)
+        {
+            <div class="message-panel bust-panel">
+                <strong>Bust — Player @_lastBust.PlayerOrder</strong>
+                <span>@DescribeBustReason(_lastBust.BustReason)</span>
+            </div>
+        }
+
+        @if (_currentPlayer is not null && _currentPlayerStatistics is not null)
+        {
+            <CurrentPlayerHero Player="_currentPlayer"
+                               Statistics="_currentPlayerStatistics"
+                               Checkout="@_checkout" />
+        }
+
+        <div class="match-layout">
+            <div class="board-column">
+                <div class="surface-card board-surface">
+                    <div class="section-heading">
+                        <h2>Dartboard Input</h2>
+                        <span>Click a segment to add a throw</span>
+                    </div>
+
+                    <Dartboard OnTargetSelected="HandleTargetSelectedAsync" />
+                </div>
+
+                <CurrentTurnPanel Throws="@_match.CurrentTurnThrows" TotalScore="@_match.CurrentTurnTotalScore" />
+            </div>
+
+            <div class="details-column">
+                <ScoreboardPanel Players="@_match.Players" CurrentTurnTotalScore="@_match.CurrentTurnTotalScore" />
+
+                <MatchActionsPanel CanRemoveLastThrow="@(_match.CurrentTurnThrows.Count > 0)"
+                                   CanCommitTurn="@(_match.CurrentTurnThrows.Count > 0)"
+                                   CanUndoLastTurn="@(_match.TurnHistory.Count > 0 && _match.CurrentTurnThrows.Count == 0)"
+                                   OnRemoveLastThrow="RemoveLastThrowAsync"
+                                   OnCommitTurn="CommitTurnAsync"
+                                   OnUndoLastTurn="UndoLastTurnAsync" />
+
+                <TurnHistoryPanel Turns="@_match.TurnHistory" />
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private MatchStateDto? _match;
+    private MatchPlayerStateDto? _currentPlayer;
+    private PlayerMatchStatistics? _currentPlayerStatistics;
+    private CheckoutSuggestionCalculator.CheckoutSuggestion? _checkout;
+    private CommittedTurnDto? _lastBust;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _error = null;
+            _match = await MvpService.LoadActiveMatchAsync();
+            UpdatePresentationState();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private async Task HandleTargetSelectedAsync(BoardTarget target)
+    {
+        await RunActionAsync(() => MvpService.RegisterThrowAsync(target));
+    }
+
+    private async Task RemoveLastThrowAsync()
+    {
+        await RunActionAsync(() => MvpService.RemoveLastThrowAsync());
+    }
+
+    private async Task CommitTurnAsync()
+    {
+        await RunActionAsync(() => MvpService.CommitTurnAsync(), true);
+    }
+
+    private async Task UndoLastTurnAsync()
+    {
+        await RunActionAsync(() => MvpService.UndoLastCommittedTurnAsync());
+    }
+
+    private async Task RunActionAsync(Func<Task<MatchStateDto>> action, bool navigateOnFinish = false)
+    {
+        try
+        {
+            _error = null;
+            _match = await action();
+            UpdatePresentationState();
+
+            if (navigateOnFinish && _match.Status == Darts.Domain.Matches.MatchStatus.Finished)
+            {
+                NavigationManager.NavigateTo("/match-summary");
+            }
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private void UpdatePresentationState()
+    {
+        if (_match is null)
+        {
+            _currentPlayer = null;
+            _currentPlayerStatistics = null;
+            _checkout = null;
+            return;
+        }
+
+        _currentPlayer = GetCurrentPlayer(_match);
+        MatchStatisticsSummary statistics = MatchStatisticsCalculator.Build(_match);
+        _currentPlayerStatistics = statistics.GetPlayerStatistics(_currentPlayer.PlayerId);
+
+        int effectiveRemaining = _currentPlayer.RemainingScore - _match.CurrentTurnTotalScore;
+        int dartsLeft = 3 - _match.CurrentTurnThrows.Count;
+        _checkout = CheckoutSuggestionCalculator.GetSuggestion(effectiveRemaining, dartsLeft, _match.OutRule);
+
+        CommittedTurnDto? lastTurn = _match.TurnHistory.Count > 0 ? _match.TurnHistory[^1] : null;
+        _lastBust = lastTurn?.OutcomeType == TurnOutcomeType.Bust ? lastTurn : null;
+    }
+
+    private static string DescribeBustReason(BustReason reason) => reason switch
+    {
+        BustReason.BelowZero => "Score went below zero.",
+        BustReason.LeftScoreOne => "Cannot finish — 1 remaining is not a valid double.",
+        BustReason.ZeroWithoutRequiredDouble => "Must finish on a double.",
+        _ => "Bust."
+    };
+
+    private static MatchPlayerStateDto GetCurrentPlayer(MatchStateDto match)
+    {
+        foreach (MatchPlayerStateDto player in match.Players)
+        {
+            if (player.IsCurrentPlayer)
+            {
+                return player;
+            }
+        }
+
+        return match.Players[0];
+    }
+}

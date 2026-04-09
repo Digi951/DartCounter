@@ -1,0 +1,62 @@
+@page "/info"
+@rendermode InteractiveServer
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Info</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Project Info</p>
+            <h1>Application Notes</h1>
+            <p class="page-lead">This page collects the current MVP scope and technical notes without taking space away from the scoring flow.</p>
+        </div>
+    </header>
+
+    <div class="surface-card">
+        <div class="section-heading">
+            <h2>MVP Status</h2>
+        </div>
+
+        <p>@MvpService.PlaceholderPersistenceMessage</p>
+    </div>
+
+    <div class="two-column-layout">
+        <div class="surface-card">
+            <div class="section-heading">
+                <h2>Current Scope</h2>
+            </div>
+
+            <ul class="player-list">
+                <li class="player-list-item">
+                    <div>
+                        <strong>Match flow</strong>
+                        <div class="muted-text">Player management, match setup, active match, and match summary are available.</div>
+                    </div>
+                </li>
+
+                <li class="player-list-item">
+                    <div>
+                        <strong>Rules</strong>
+                        <div class="muted-text">Phase 1 currently focuses on 501 with optional Double Out.</div>
+                    </div>
+                </li>
+
+                <li class="player-list-item">
+                    <div>
+                        <strong>Persistence</strong>
+                        <div class="muted-text">Player profiles, settings, active matches, and completed matches are stored locally in SQLite.</div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="surface-card">
+            <div class="section-heading">
+                <h2>Why The Note Moved</h2>
+            </div>
+
+            <p class="muted-text">The main workflow benefits more from visible scoring information than from a repeated technical banner. Keeping the note here makes the laptop layout calmer and more space-efficient.</p>
+        </div>
+    </div>
+</div>

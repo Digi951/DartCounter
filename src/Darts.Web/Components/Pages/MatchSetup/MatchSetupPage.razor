@@ -1,0 +1,146 @@
+@page "/match-setup"
+@rendermode InteractiveServer
+@using Darts.Application.Players
+@inject NavigationManager NavigationManager
+@inject PhaseOneMvpService MvpService
+
+<PageTitle>Match Setup</PageTitle>
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Phase 1 MVP</p>
+            <h1>Match Setup</h1>
+            <p class="page-lead">Choose one to four players and configure your match.</p>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <div class="message-panel error">@_error</div>
+    }
+
+    <div class="setup-layout">
+        <div class="surface-card">
+            <div class="section-heading">
+                <h2>Select Players</h2>
+                <span>@_selectedPlayerIds.Count selected</span>
+            </div>
+
+            @if (_players.Count == 0)
+            {
+                <p class="empty-state">
+                    No player profiles are available yet. Create players first in
+                    <a href="/players">Player Management</a>.
+                </p>
+            }
+            else
+            {
+                <div class="selection-list">
+                    @foreach (PlayerProfileListItem player in _players)
+                    {
+                        <label class="selection-item">
+                            <input type="checkbox"
+                                   checked="@_selectedPlayerIds.Contains(player.PlayerId)"
+                                   @onchange="args => TogglePlayer(player.PlayerId, args.Value as bool? ?? false)" />
+                            <span>@player.DisplayName</span>
+                        </label>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="surface-card">
+            <div class="section-heading">
+                <h2>Options</h2>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Starting score</label>
+                <div class="radio-group">
+                    @foreach (int score in _availableStartingScores)
+                    {
+                        <label class="radio-item">
+                            <input type="radio"
+                                   name="startingScore"
+                                   value="@score"
+                                   checked="@(_selectedStartingScore == score)"
+                                   @onchange="() => _selectedStartingScore = score" />
+                            <span>@score</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <label class="toggle-row">
+                <input type="checkbox" @bind="_useDoubleOut" />
+                <span>Use Double Out</span>
+            </label>
+
+            <button class="action-button primary wide-button"
+                    @onclick="StartMatchAsync"
+                    disabled="@(_selectedPlayerIds.Count is < 1 or > 4)">
+                Start Match
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly int[] _availableStartingScores = [301, 501, 701];
+
+    private IReadOnlyList<PlayerProfileListItem> _players = Array.Empty<PlayerProfileListItem>();
+    private HashSet<Guid> _selectedPlayerIds = new HashSet<Guid>();
+    private int _selectedStartingScore = 501;
+    private bool _useDoubleOut;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _error = null;
+            _players = await MvpService.GetPlayersAsync();
+            _selectedStartingScore = await MvpService.GetDefaultStartingScoreAsync();
+            _useDoubleOut = await MvpService.GetDefaultDoubleOutAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private void TogglePlayer(Guid playerId, bool isChecked)
+    {
+        if (isChecked)
+        {
+            if (_selectedPlayerIds.Count < 4)
+            {
+                _selectedPlayerIds.Add(playerId);
+            }
+
+            return;
+        }
+
+        _selectedPlayerIds.Remove(playerId);
+    }
+
+    private async Task StartMatchAsync()
+    {
+        try
+        {
+            _error = null;
+            await MvpService.StartMatchAsync(_selectedPlayerIds.ToList(), _selectedStartingScore, _useDoubleOut);
+            NavigationManager.NavigateTo("/match");
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+    }
+}

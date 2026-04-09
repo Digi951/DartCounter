@@ -1,0 +1,208 @@
+@using System.Globalization
+@using Darts.Domain.Throws
+
+<svg class="dartboard-svg"
+     viewBox="-230 -230 460 460"
+     aria-label="Clickable SVG dartboard">
+    <circle class="board-background" cx="0" cy="0" r="210" />
+
+    @foreach (DartboardSlice slice in _doubleSlices)
+    {
+        <path d="@slice.PathData"
+              class="@GetSliceCssClass(slice, "double-ring")"
+              role="button"
+              tabindex="0"
+              @onclick="() => SelectTargetAsync(slice.Target)">
+            <title>@slice.Label</title>
+        </path>
+    }
+
+    @foreach (DartboardSlice slice in _outerSingleSlices)
+    {
+        <path d="@slice.PathData"
+              class="@GetSliceCssClass(slice, "single-ring")"
+              role="button"
+              tabindex="0"
+              @onclick="() => SelectTargetAsync(slice.Target)">
+            <title>@slice.Label</title>
+        </path>
+    }
+
+    @foreach (DartboardSlice slice in _tripleSlices)
+    {
+        <path d="@slice.PathData"
+              class="@GetSliceCssClass(slice, "triple-ring")"
+              role="button"
+              tabindex="0"
+              @onclick="() => SelectTargetAsync(slice.Target)">
+            <title>@slice.Label</title>
+        </path>
+    }
+
+    @foreach (DartboardSlice slice in _innerSingleSlices)
+    {
+        <path d="@slice.PathData"
+              class="@GetSliceCssClass(slice, "single-ring")"
+              role="button"
+              tabindex="0"
+              @onclick="() => SelectTargetAsync(slice.Target)">
+            <title>@slice.Label</title>
+        </path>
+    }
+
+    <circle class="@GetBullCssClass(BoardTarget.OuterBull(), "outer-bull")"
+            cx="0"
+            cy="0"
+            r="30"
+            role="button"
+            tabindex="0"
+            @onclick="() => SelectTargetAsync(BoardTarget.OuterBull())">
+        <title>Outer bull (25)</title>
+    </circle>
+
+    <circle class="@GetBullCssClass(BoardTarget.Bull(), "inner-bull")"
+            cx="0"
+            cy="0"
+            r="14"
+            role="button"
+            tabindex="0"
+            @onclick="() => SelectTargetAsync(BoardTarget.Bull())">
+        <title>Bull (50)</title>
+    </circle>
+
+    @foreach (DartboardLabel label in _labels)
+    {
+        <svg:text class="board-label"
+                  x="@FormatNumber(label.X)"
+                  y="@FormatNumber(label.Y)"
+                  text-anchor="middle"
+                  dominant-baseline="middle">
+            @label.Text
+        </svg:text>
+    }
+</svg>
+
+@code {
+    private const double SegmentAngleDegrees = 18.0;
+    private const double StartAngleDegrees = -99.0;
+    private static readonly int[] SegmentOrder = new[]
+    {
+        20, 1, 18, 4, 13, 6, 10, 15, 2, 17,
+        3, 19, 7, 16, 8, 11, 14, 9, 12, 5
+    };
+
+    private static readonly IReadOnlyList<DartboardSlice> _doubleSlices = BuildSlices(170.0, 188.0, BoardArea.Double, "Double");
+    private static readonly IReadOnlyList<DartboardSlice> _outerSingleSlices = BuildSlices(113.0, 170.0, BoardArea.Single, "Single");
+    private static readonly IReadOnlyList<DartboardSlice> _tripleSlices = BuildSlices(95.0, 113.0, BoardArea.Triple, "Triple");
+    private static readonly IReadOnlyList<DartboardSlice> _innerSingleSlices = BuildSlices(30.0, 95.0, BoardArea.Single, "Single");
+    private static readonly IReadOnlyList<DartboardLabel> _labels = BuildLabels();
+
+    private BoardTarget? _lastSelectedTarget;
+
+    [Parameter]
+    public EventCallback<BoardTarget> OnTargetSelected { get; set; }
+
+    private async Task SelectTargetAsync(BoardTarget target)
+    {
+        _lastSelectedTarget = target;
+
+        if (OnTargetSelected.HasDelegate)
+        {
+            await OnTargetSelected.InvokeAsync(target);
+        }
+    }
+
+    private string GetSliceCssClass(DartboardSlice slice, string baseClass)
+    {
+        bool isSelected = _lastSelectedTarget.HasValue && _lastSelectedTarget.Value.Equals(slice.Target);
+        return isSelected ? $"{baseClass} is-selected" : baseClass;
+    }
+
+    private string GetBullCssClass(BoardTarget target, string baseClass)
+    {
+        bool isSelected = _lastSelectedTarget.HasValue && _lastSelectedTarget.Value.Equals(target);
+        return isSelected ? $"{baseClass} is-selected" : baseClass;
+    }
+
+    private static IReadOnlyList<DartboardSlice> BuildSlices(
+        double innerRadius,
+        double outerRadius,
+        BoardArea boardArea,
+        string areaLabel)
+    {
+        List<DartboardSlice> slices = new List<DartboardSlice>();
+
+        for (int index = 0; index < SegmentOrder.Length; index++)
+        {
+            int segmentNumber = SegmentOrder[index];
+            double segmentStartAngle = StartAngleDegrees + (index * SegmentAngleDegrees);
+            double segmentEndAngle = segmentStartAngle + SegmentAngleDegrees;
+            BoardTarget target = boardArea switch
+            {
+                BoardArea.Single => BoardTarget.Single(segmentNumber),
+                BoardArea.Double => BoardTarget.Double(segmentNumber),
+                BoardArea.Triple => BoardTarget.Triple(segmentNumber),
+                _ => throw new InvalidOperationException("Only single, double, and triple slices are supported.")
+            };
+
+            string pathData = BuildRingSegmentPath(innerRadius, outerRadius, segmentStartAngle, segmentEndAngle);
+            string label = $"{areaLabel} {segmentNumber} ({target.Score})";
+
+            slices.Add(new DartboardSlice(target, pathData, label));
+        }
+
+        return slices;
+    }
+
+    private static IReadOnlyList<DartboardLabel> BuildLabels()
+    {
+        List<DartboardLabel> labels = new List<DartboardLabel>();
+
+        for (int index = 0; index < SegmentOrder.Length; index++)
+        {
+            double centerAngle = StartAngleDegrees + (index * SegmentAngleDegrees) + (SegmentAngleDegrees / 2.0);
+            Point point = ToCartesian(203.0, centerAngle);
+            labels.Add(new DartboardLabel(SegmentOrder[index].ToString(CultureInfo.InvariantCulture), point.X, point.Y));
+        }
+
+        return labels;
+    }
+
+    private static string BuildRingSegmentPath(
+        double innerRadius,
+        double outerRadius,
+        double startAngleDegrees,
+        double endAngleDegrees)
+    {
+        Point outerStart = ToCartesian(outerRadius, startAngleDegrees);
+        Point outerEnd = ToCartesian(outerRadius, endAngleDegrees);
+        Point innerEnd = ToCartesian(innerRadius, endAngleDegrees);
+        Point innerStart = ToCartesian(innerRadius, startAngleDegrees);
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"M {outerStart.X:F3} {outerStart.Y:F3} " +
+            $"A {outerRadius:F3} {outerRadius:F3} 0 0 1 {outerEnd.X:F3} {outerEnd.Y:F3} " +
+            $"L {innerEnd.X:F3} {innerEnd.Y:F3} " +
+            $"A {innerRadius:F3} {innerRadius:F3} 0 0 0 {innerStart.X:F3} {innerStart.Y:F3} Z");
+    }
+
+    private static Point ToCartesian(double radius, double angleDegrees)
+    {
+        double angleRadians = Math.PI * angleDegrees / 180.0;
+        double x = radius * Math.Cos(angleRadians);
+        double y = radius * Math.Sin(angleRadians);
+        return new Point(x, y);
+    }
+
+    private static string FormatNumber(double value)
+    {
+        return value.ToString("F3", CultureInfo.InvariantCulture);
+    }
+
+    private readonly record struct Point(double X, double Y);
+
+    private sealed record DartboardSlice(BoardTarget Target, string PathData, string Label);
+
+    private sealed record DartboardLabel(string Text, double X, double Y);
+}
